@@ -73,20 +73,31 @@ export function formatRelativeInstant(targetMs: number, nowMs: number, locale?: 
   return getRelativeFormatter(locale).format(value, unit);
 }
 
-/**
- * Absolute instant in the shape every quota row already uses (`MM-DD HH:mm`,
- * browser-local, 24-hour). Kept in one place so the reset labels baked at fetch
- * time and the ones formatted at render time can never drift apart.
- */
-export function formatInstantShort(ms: number): string {
+/** Local day and short month, 24-hour time, and year only outside the current year. */
+export function formatInstantShort(ms: number, nowMs = Date.now(), locale = 'en'): string {
   if (!Number.isFinite(ms)) return '-';
-  return new Date(ms).toLocaleString(undefined, {
-    month: '2-digit',
-    day: '2-digit',
+  const date = new Date(ms);
+  const options: Intl.DateTimeFormatOptions = {
+    day: 'numeric',
+    month: 'short',
+    ...(date.getFullYear() !== new Date(nowMs).getFullYear() ? { year: 'numeric' } : {}),
     hour: '2-digit',
     minute: '2-digit',
-    hour12: false,
-  });
+    hourCycle: 'h23',
+  };
+  // English intentionally follows the approved “10 Dec at 08:38” format.
+  // Other languages use their own month names, ordering, and date/time separator.
+  if (!/^en(?:-|$)/i.test(locale)) {
+    try {
+      return new Intl.DateTimeFormat(locale, options).format(date);
+    } catch {
+      return new Intl.DateTimeFormat(undefined, options).format(date);
+    }
+  }
+  const { hour, minute, hourCycle, ...dateOptions } = options;
+  const day = date.toLocaleDateString('en-GB', dateOptions);
+  const time = date.toLocaleTimeString('en-GB', { hour, minute, hourCycle });
+  return `${day} at ${time}`;
 }
 
 export interface ResetDisplay {
@@ -95,18 +106,7 @@ export interface ResetDisplay {
   relative: string | null;
 }
 
-/**
- * Pair an already-formatted absolute label with a freshly computed relative one.
- *
- * The absolute label wins when present because providers bake it at fetch time
- * and some of them cannot be reproduced at render (`formatCodexResetLabel`
- * resolves `reset_after_seconds` against the fetch-time clock). The instant is
- * only used for the relative half, and its absence degrades to exactly the
- * pre-existing rendering — which is what a store entry cached by an older
- * build, with no `resetAtMs` field, will hit.
- *
- * Returns null when there is nothing worth rendering at all.
- */
+/** Prefer a real instant; preserve legacy text only when no instant is available. */
 export function buildResetDisplay(
   absoluteLabel: string | undefined | null,
   atMs: number | undefined | null,
@@ -120,7 +120,8 @@ export function buildResetDisplay(
   if (absolute === null && usableMs === null) return null;
 
   return {
-    absolute: absolute ?? formatInstantShort(usableMs as number),
+    absolute:
+      usableMs === null ? (absolute as string) : formatInstantShort(usableMs, nowMs, locale),
     relative: usableMs === null ? null : formatRelativeInstant(usableMs, nowMs, locale),
   };
 }

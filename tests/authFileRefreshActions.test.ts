@@ -22,6 +22,8 @@ function harness() {
     });
   };
   const env = {
+    listCaptureAccounts: async () => [],
+    captureGeminiSnapshot: request,
     apiClient: { getConnectionRevision: () => revision },
     authFilesApi: { requestManualRefresh: request, requestAllManualRefresh: request },
     getAuthFileRefreshKey,

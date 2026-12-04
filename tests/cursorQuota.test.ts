@@ -6,6 +6,7 @@ import { apiClient } from '@/services/api/client';
 import { cursorQuotaApi, parseCursorUsage, parseCursorQuota } from '@/services/api/cursorQuota';
 import { emptyCursorQuota } from '@/features/quota/providers/cursor/types';
 import { CURSOR_CONFIG } from '@/features/quota/providers/cursor/data';
+import { CursorQuotaDetails } from '@/features/quota/providers/cursor/CursorQuotaDetails';
 import { CursorQuotaBody } from '@/features/quota/providers/cursor/CursorQuotaBody';
 import { QuotaTimeline } from '@/features/quota/components/QuotaTimeline';
 import {
@@ -88,8 +89,19 @@ describe('local Cursor quota integration', () => {
       })
     );
     expect(html).toContain('Subscription usage could not be retrieved from Cursor.');
-    expect(html).toContain('since proxy restart');
-    expect(html).toContain('Local executions');
+    const details = renderToStaticMarkup(
+      createElement(CursorQuotaDetails, {
+        quota: {
+          ...emptyCursorQuota(),
+          status: 'success',
+          summary: [{ key: 'local_executions', value: 7 }],
+        },
+        classes,
+      })
+    );
+    expect(html).not.toContain('<details');
+    expect(details).toContain('since proxy restart');
+    expect(details).toContain('Local executions');
     expect(html).not.toContain('quotaBar');
   });
 
@@ -260,13 +272,20 @@ describe('provider-reported Cursor subscription quota', () => {
       'Cursor Models',
       'Other Models',
       'Grok Bot',
-      '1% used',
-      '7% used',
-      '0% used',
+      '99% remaining',
+      '93% remaining',
+      '100% remaining',
       'Disabled',
-      '$18.67',
     ])
       expect(html).toContain(label);
+    expect(html).not.toContain('<details');
+    const details = renderToStaticMarkup(
+      createElement(CursorQuotaDetails, {
+        quota: { ...parseCursorQuota(payload), status: 'success' },
+        classes,
+      })
+    );
+    expect(details).toContain('$18.67');
     expect(html).not.toContain('could not be retrieved');
   });
   test('does not fabricate zero buckets, reset dates or enabled spending from missing fields', () => {

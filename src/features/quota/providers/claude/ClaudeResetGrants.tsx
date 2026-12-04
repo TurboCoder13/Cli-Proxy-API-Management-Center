@@ -6,6 +6,7 @@ import { useNotificationStore } from '@/stores';
 import { apiClient } from '@/services/api/client';
 import {
   AnthropicResetGrantError,
+  anthropicResetGrantBlocker,
   type AnthropicResetGrantStatus,
 } from '@/services/api/claudeResetGrants';
 import type { AuthFileItem } from '@/types';
@@ -145,8 +146,9 @@ export function useClaudeResetGrants(
     loading: !status && !message && !pending,
     open,
     selected,
-    openDialog: () => {
-      if (!blocked && !lock.current) setDialog({ key, selected: null });
+    openDialog: (grantId?: string) => {
+      if (!blocked && !lock.current)
+        setDialog({ key, selected: grantId && canRedeemGrant(grantId) ? grantId : null });
     },
     closeDialog: () => {
       if (!lock.current) setDialog(null);
@@ -158,6 +160,19 @@ export function useClaudeResetGrants(
     buttonLabel: pending ? 'retry' : 'use',
     pendingGrantId: pending?.grantId,
     canRedeemGrant,
+    unavailableReason: (grantId: string) => {
+      const grant = status?.grants.find((item) => item.id === grantId);
+      if (grant?.startsAt && Date.parse(grant.startsAt) > now)
+        return t('quota_management.resets_not_started');
+      if (status?.cooldownUntil && Date.parse(status.cooldownUntil) > now)
+        return t('claude_reset.cooldown');
+      const blocker = status ? anthropicResetGrantBlocker(status, grantId) : null;
+      if (blocker === 'paused') return t('quota_management.resets_paused');
+      if (blocker === 'no_usage' || blocker === 'not_limited' || blocker === 'ineligible')
+        return t(`claude_reset.${blocker}`);
+      return t('quota_management.resets_unusable');
+    },
+    isGrantUsable: (grantId: string) => canChooseResetGrant(status, pending?.grantId, grantId, now),
     busy,
     confirm,
     message: pending ? (expired ? 'expired' : 'unknown') : message,

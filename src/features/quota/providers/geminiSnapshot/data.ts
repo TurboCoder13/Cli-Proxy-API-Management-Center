@@ -1,12 +1,4 @@
-/**
- * Gemini subscription usage, read from a file the owner saved by hand.
- *
- * Google offers no quota API for consumer plans and does not support polling its
- * CLI from an application. The owner therefore runs the official CLI's `/usage`
- * command themselves and stores the output as an inert file beside the
- * credentials. This card only downloads and displays that file: it never signs
- * in, never holds a Google token and never calls Google.
- */
+/** Saved usage reads are inert. Only explicit user refresh actions invoke capture. */
 
 import type {
   AntigravityQuotaSummaryBucketPayload,
@@ -98,6 +90,10 @@ export function parseGeminiUsageSnapshot(source: string): GeminiSnapshotQuotaDat
       groups: usage.groups.slice(0, MAX_GROUPS).flatMap(toGroup),
     }),
     capturedAtMs: parseInstant(parsed.captured_at),
+    accountId: text(parsed.account_id),
+    accountName: text(parsed.account_name) ?? text(parsed.account_label),
+    email: text(parsed.email),
+    identityVerified: parsed.identity_verified === true && Boolean(text(parsed.email)),
   };
 }
 

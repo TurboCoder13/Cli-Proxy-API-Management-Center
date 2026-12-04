@@ -1662,7 +1662,23 @@
     "weekday_wed": "Çar",
     "weekday_thu": "Per",
     "weekday_fri": "Cum",
-    "weekday_sat": "Cmt"
+    "weekday_sat": "Cmt",
+    "resets_relative": "{{relative}} sıfırlanır",
+    "expires_relative": "{{relative}} sona erer",
+    "details": "Ayrıntılar",
+    "view_options": "Görünüm seçenekleri",
+    "manual_resets": "Manuel sıfırlamalar",
+    "resets_remaining": "{{count}} kalan",
+    "resets_usable": "Şimdi kullanılabilir · {{count}}",
+    "resets_unusable": "Şimdi kullanılamaz",
+    "not_reported": "Bildirilmedi",
+    "unavailable": "Kullanılamıyor",
+    "identity_unverified": "Hesap doğrulanmadı",
+    "identity_verified": "Doğrulanmış hesap",
+    "layout_list": "Liste",
+    "layout_tiles": "Kartlar",
+    "resets_paused": "Sağlayıcı tarafından duraklatıldı",
+    "resets_not_started": "Henüz etkin değil"
   },
   "routing": {
     "title": "Yönlendirme",
@@ -2527,7 +2543,7 @@
     "load_failed": "Kayıtlı kullanım okunamadı: {{message}}",
     "captured_label": "Kaydedildi",
     "captured_unknown": "Bilinmiyor",
-    "manual_note": "Google'ın kendi CLI'sinden elle kaydedildi. Güncel değerler için gemini-usage-refresh komutunu çalıştırın.",
-    "stale_note": "Kayıttan sonra bir limit sıfırlandı. Güncel değerler için gemini-usage-refresh komutunu çalıştırın."
+    "manual_note": "Yalnızca yenilediğinizde güncellenir. Son kaydedilen kullanım gösterilir.",
+    "stale_note": "Bu kayıttan sonra bir limit sıfırlandı. Güncel kullanım için yenileyin."
   }
 }

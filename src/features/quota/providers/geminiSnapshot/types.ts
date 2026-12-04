@@ -8,6 +8,10 @@ export const GEMINI_SNAPSHOT_PROVIDER = 'gemini-usage-snapshot';
 
 export interface GeminiSnapshotQuotaData {
   groups: AntigravityQuotaGroup[];
+  accountId?: string;
+  accountName?: string;
+  email?: string;
+  identityVerified?: boolean;
   /** When the owner ran the CLI's usage command; null when the file does not say. */
   capturedAtMs: number | null;
 }

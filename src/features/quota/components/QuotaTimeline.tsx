@@ -1,3 +1,4 @@
+import { getQuotaAccountIdentity } from '../accountIdentity';
 /**
  * Quota windows timeline.
  *
@@ -16,7 +17,7 @@ import { useMemo, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatRelativeInstant, TYPE_COLORS } from '@/utils/quota';
-import { getQuotaCacheKey, getQuotaDisplayName } from '@/utils/quota/identity';
+import { getQuotaCacheKey } from '@/utils/quota/identity';
 import { useNow } from '@/hooks/useNow';
 import { InfoTip } from '@/components/ui/Tooltip';
 import type { ResolvedTheme, ThemeColors } from '@/types';
@@ -97,9 +98,9 @@ export function QuotaTimeline({
       entries.map((entry) => ({
         name: getQuotaCacheKey(entry.file),
         displayName:
-          entry.type === 'devin'
-            ? getQuotaDisplayName(entry.file)
-            : displayNameFor(entry.file.name),
+          getQuotaAccountIdentity(entry, quotaFor(entry)).displayName === entry.file.name
+            ? displayNameFor(entry.file.name)
+            : getQuotaAccountIdentity(entry, quotaFor(entry)).displayName,
         provider: entry.type,
         quota: quotaFor(entry),
       })),

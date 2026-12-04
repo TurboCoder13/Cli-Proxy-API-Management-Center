@@ -206,6 +206,26 @@ class ApiClient {
   /**
    * GET request
    */
+  /** Custom plugins declare this root separately from the v8 application API. */
+  async pluginExtension<T>(
+    method: 'GET' | 'POST',
+    pluginId: string,
+    resource: string,
+    data?: unknown
+  ): Promise<T> {
+    const path = `/v0/management/plugins/${encodeURIComponent(pluginId)}/${encodeURIComponent(resource)}`;
+    if (!this.apiBase) throw new Error('Management API connection is not configured');
+    const base = new URL(this.apiBase);
+    // Preserve a reverse proxy mount prefix, replacing only the management API suffix.
+    const mount = base.pathname.replace(/\/v8\/management\/?$/, '').replace(/\/$/, '');
+    base.pathname = mount + path;
+    base.search = '';
+    base.hash = '';
+    const url = base.href;
+    const response = await this.instance.request<T>({ method, url, data, timeout: 65000 });
+    return response.data;
+  }
+
   async get<T = unknown>(url: string, config?: AxiosRequestConfig): Promise<T> {
     const response = await this.instance.get<T>(url, config);
     return response.data;

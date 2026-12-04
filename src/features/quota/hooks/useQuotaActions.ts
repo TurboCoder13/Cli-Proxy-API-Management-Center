@@ -1,9 +1,11 @@
+import { quotaRefreshFailureState } from '../refreshState';
 /**
  * 单卡额度操作：刷新 + Codex 重置积分。
  * 流程 1:1 移植旧 QuotaSection（confirm modal、resetting 再入守卫、
  * generation-guarded commit、成功/失败通知），仅把 config 换成 adapter。
  */
 
+import { captureGeminiSnapshot } from '@/services/api/antigravityUsage';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -13,7 +15,7 @@ import {
 } from '@/stores';
 import type { AuthFileItem } from '@/types';
 import { getStatusFromError } from '@/utils/quota';
-import { getQuotaCacheKey } from '@/utils/quota/identity';
+import { getQuotaDisplayName, getQuotaCacheKey } from '@/utils/quota/identity';
 import { enrichQuotaInBackground } from '../quotaEnrichment';
 import { getQuotaMap, getQuotaSetter, type QuotaAdapter, type QuotaCardState } from '../providers';
 
@@ -27,11 +29,12 @@ export function useQuotaActions(disableControls: boolean) {
   const [resettingQuotaName, setResettingQuotaName] = useState<string | null>(null);
 
   const refreshQuota = useCallback(
-    async (file: AuthFileItem, adapter: QuotaAdapter) => {
+    async (file: AuthFileItem, adapter: QuotaAdapter, captureSnapshot = false) => {
       if (disableControls || file.disabled) return;
       const cacheKey = getQuotaCacheKey(file);
       if (resettingQuotaName === cacheKey) return;
       if (getQuotaState(adapter, file)?.status === 'loading') return;
+      const previousState = getQuotaState(adapter, file);
       const cacheGeneration = captureQuotaCacheGeneration(file.name);
       const setQuota = getQuotaSetter(adapter);
 
@@ -41,6 +44,9 @@ export function useQuotaActions(disableControls: boolean) {
       }));
 
       try {
+        if (captureSnapshot && adapter.type === 'gemini-usage-snapshot') {
+          await captureGeminiSnapshot(file.name);
+        }
         const data = await adapter.fetchQuota(file, t);
         commitIfQuotaCacheCurrent(cacheGeneration, () => {
           const successState = adapter.buildSuccessState(data);
@@ -49,7 +55,10 @@ export function useQuotaActions(disableControls: boolean) {
             [cacheKey]: successState,
           }));
           void enrichQuotaInBackground(adapter, file, data, successState, t);
-          showNotification(t('auth_files.quota_refresh_success', { name: file.name }), 'success');
+          showNotification(
+            t('auth_files.quota_refresh_success', { name: getQuotaDisplayName(file) }),
+            'success'
+          );
         });
       } catch (err: unknown) {
         const message = err instanceof Error ? err.message : t('common.unknown_error');
@@ -57,7 +66,7 @@ export function useQuotaActions(disableControls: boolean) {
         commitIfQuotaCacheCurrent(cacheGeneration, () => {
           setQuota((prev) => ({
             ...prev,
-            [cacheKey]: adapter.buildErrorState(message, status),
+            [cacheKey]: quotaRefreshFailureState(adapter, previousState, message, status),
           }));
           showNotification(
             t('auth_files.quota_refresh_failed', { name: file.name, message }),

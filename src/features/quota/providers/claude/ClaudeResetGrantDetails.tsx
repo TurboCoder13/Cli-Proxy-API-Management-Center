@@ -42,7 +42,7 @@ export function ClaudeResetGrantDetails({ grants, classes }: ClaudeResetGrantDet
             </span>
             <span className={classes.codexResetCreditTime}>
               {display ? (
-                <QuotaResetLabel display={display} classes={classes} />
+                <QuotaResetLabel display={display} classes={classes} context="expires" />
               ) : (
                 <span className={classes.quotaReset}>{t('claude_reset.expiry_unknown')}</span>
               )}

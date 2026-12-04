@@ -1,3 +1,9 @@
+import { CursorQuotaDetails } from '@/features/quota/providers/cursor/CursorQuotaDetails';
+import { CodexQuotaDetails } from '@/features/quota/providers/codex/CodexQuotaDetails';
+import type { CursorQuotaState } from '@/features/quota/providers/cursor/types';
+import type { CodexQuotaState } from '@/types';
+import { quotaRefreshFailureState } from '@/features/quota/refreshState';
+import { captureGeminiSnapshot } from '@/services/api/antigravityUsage';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -72,6 +78,7 @@ export function AuthFileQuotaSection(props: AuthFileQuotaSectionProps) {
     if (file.disabled) return;
     if (quota?.status === 'loading' || resettingQuota) return;
 
+    const previousState = quota;
     const cacheGeneration = captureQuotaCacheGeneration(file.name);
 
     updateQuotaState((prev) => ({
@@ -80,6 +87,7 @@ export function AuthFileQuotaSection(props: AuthFileQuotaSectionProps) {
     }));
 
     try {
+      if (quotaType === 'gemini-usage-snapshot') await captureGeminiSnapshot(file.name);
       const data = await adapter.fetchQuota(file, t);
       commitIfQuotaCacheCurrent(cacheGeneration, () => {
         updateQuotaState((prev) => ({
@@ -94,7 +102,7 @@ export function AuthFileQuotaSection(props: AuthFileQuotaSectionProps) {
       commitIfQuotaCacheCurrent(cacheGeneration, () => {
         updateQuotaState((prev) => ({
           ...prev,
-          [cacheKey]: adapter.buildErrorState(message, status),
+          [cacheKey]: quotaRefreshFailureState(adapter, previousState, message, status),
         }));
         showNotification(
           t('auth_files.quota_refresh_failed', { name: file.name, message }),
@@ -107,7 +115,8 @@ export function AuthFileQuotaSection(props: AuthFileQuotaSectionProps) {
     cacheKey,
     disableControls,
     file,
-    quota?.status,
+    quota,
+    quotaType,
     resettingQuota,
     showNotification,
     t,
@@ -219,6 +228,21 @@ export function AuthFileQuotaSection(props: AuthFileQuotaSectionProps) {
         <div className={styles.quotaMessage}>{t(`${adapter.i18nPrefix}.idle`)}</div>
       ) : null}
       {retainedClaudeUsage && quota && <adapter.Body quota={quota} classes={compactQuotaClasses} />}
+      {quota?.status === 'success' && quota.error && (
+        <div role="alert" className={styles.quotaMessage}>
+          {quota.error}
+        </div>
+      )}
+      {quota?.status === 'success' && (quotaType === 'cursor-local' || quotaType === 'codex') && (
+        <details>
+          <summary>{t('quota_management.details')}</summary>
+          {quotaType === 'cursor-local' ? (
+            <CursorQuotaDetails quota={quota as CursorQuotaState} classes={compactQuotaClasses} />
+          ) : (
+            <CodexQuotaDetails quota={quota as CodexQuotaState} classes={compactQuotaClasses} />
+          )}
+        </details>
+      )}
       {(showRefreshQuotaAction || resetQuotaAction) && (
         <div className={styles.quotaCardActions}>
           {resetQuotaAction}
