@@ -72,6 +72,15 @@ describe('formatRelativeInstant', () => {
 });
 
 describe('formatInstantShort', () => {
+  test('uses the requested day/month and 24-hour format, with year across a year boundary', () => {
+    const now = new Date(2026, 11, 4, 12).getTime();
+    expect(formatInstantShort(new Date(2026, 11, 10, 8, 38).getTime(), now)).toBe(
+      '10 Dec at 08:38'
+    );
+    expect(formatInstantShort(new Date(2027, 0, 3, 0, 5).getTime(), now)).toBe(
+      '3 Jan 2027 at 00:05'
+    );
+  });
   test('matches the shape the baked reset labels already use', () => {
     const iso = new Date(2026, 7, 13, 14, 30).toISOString();
     expect(formatInstantShort(new Date(iso).getTime())).toBe(formatQuotaResetTime(iso));
@@ -83,10 +92,10 @@ describe('formatInstantShort', () => {
 });
 
 describe('buildResetDisplay', () => {
-  test('pairs a baked absolute label with a computed relative one', () => {
+  test('uses the instant instead of stale baked text', () => {
     const display = buildResetDisplay('08-13 14:30', NOW + 11 * DAY_MS, NOW, 'en');
     expect(display).not.toBeNull();
-    expect(display?.absolute).toBe('08-13 14:30');
+    expect(display?.absolute).toBe('13 Aug at 12:00');
     expect(display?.relative).toContain('11 days');
   });
 
@@ -122,6 +131,8 @@ describe('buildResetDisplay', () => {
 
   test('rejects a non-finite instant', () => {
     expect(buildResetDisplay(undefined, Number.NaN, NOW, 'en')).toBeNull();
-    expect(buildResetDisplay('08-13 14:30', Number.POSITIVE_INFINITY, NOW, 'en')?.relative).toBeNull();
+    expect(
+      buildResetDisplay('08-13 14:30', Number.POSITIVE_INFINITY, NOW, 'en')?.relative
+    ).toBeNull();
   });
 });

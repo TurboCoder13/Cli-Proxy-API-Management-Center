@@ -71,9 +71,9 @@ describe('Devin quota UI integration', () => {
     expect(markup).toContain('width:0%');
     expect(markup).toContain('width:80%');
     expect(markup).toContain('Pro');
-    expect(markup).toContain('01/02');
-    expect(markup).toContain('01/08');
-    expect(markup).not.toContain('01/01');
+    expect(markup).toContain('2 Jan');
+    expect(markup).toContain('8 Jan');
+    expect(markup).not.toContain('1 Jan');
     expect(markup).not.toContain(classes.quotaMessage);
   });
 

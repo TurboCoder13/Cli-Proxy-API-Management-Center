@@ -1675,7 +1675,23 @@
     "weekday_wed": "Ср",
     "weekday_thu": "Чт",
     "weekday_fri": "Пт",
-    "weekday_sat": "Сб"
+    "weekday_sat": "Сб",
+    "resets_relative": "Сброс {{relative}}",
+    "expires_relative": "Истекает {{relative}}",
+    "details": "Подробности",
+    "view_options": "Вид",
+    "manual_resets": "Ручные сбросы",
+    "resets_remaining": "Осталось: {{count}}",
+    "resets_usable": "Доступно сейчас: {{count}}",
+    "resets_unusable": "Сейчас недоступно",
+    "not_reported": "Не сообщается",
+    "unavailable": "Недоступно",
+    "identity_unverified": "Аккаунт не проверен",
+    "identity_verified": "Аккаунт проверен",
+    "layout_list": "Список",
+    "layout_tiles": "Плитки",
+    "resets_paused": "Приостановлено провайдером",
+    "resets_not_started": "Ещё не действует"
   },
   "routing": {
     "title": "Маршрутизация",
@@ -2531,7 +2547,7 @@
     "load_failed": "Не удалось прочитать сохранённые данные: {{message}}",
     "captured_label": "Сохранено",
     "captured_unknown": "Неизвестно",
-    "manual_note": "Сохранено вручную из официального CLI Google. Запустите gemini-usage-refresh для актуальных данных.",
-    "stale_note": "После сохранения лимит был сброшен. Запустите gemini-usage-refresh для актуальных данных."
+    "manual_note": "Обновляется только вручную. Показаны последние сохранённые данные.",
+    "stale_note": "После сохранения лимит был сброшен. Обновите данные."
   }
 }

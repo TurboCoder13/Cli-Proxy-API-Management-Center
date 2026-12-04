@@ -687,13 +687,13 @@ test('card retains one dialog trigger with explicit selection and no second conf
   const dialog = await Bun.file(
     'src/features/quota/providers/claude/ClaudeResetGrantDialog.tsx'
   ).text();
-  expect(card).toContain('quotaClasses.codexPlanValue}>{claudeReset.count');
-  expect(card.match(/onClick=\{claudeReset.openDialog\}/g)).toHaveLength(1);
+  expect(card).toMatch(/<ManualResetSummary\s+provider="claude"/);
+  expect(card.match(/onUse=\{claudeReset.openDialog\}/g)).toHaveLength(1);
   expect(card).toContain('<ClaudeResetGrantDialog');
   expect(card).not.toContain('onRedeem=');
   expect(hook).not.toContain('showConfirmation');
   expect(hook).not.toContain('selectResetGrant');
-  expect(hook).toContain('setDialog({ key, selected: null })');
+  expect(hook).toContain('grantId && canRedeemGrant(grantId) ? grantId : null');
   expect(hook).toContain('if (!open || !selected || !canRedeemGrant(selected) || lock.current');
   expect(hook).toContain(
     "if (!current() || useAuthStore.getState().connectionStatus !== 'connected') return"

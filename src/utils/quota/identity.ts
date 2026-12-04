@@ -16,9 +16,8 @@ export function getQuotaCacheKey(file: AuthFileItem): string {
 
 /** Disambiguate same-name cards without ever falling back to account (a secret). */
 export function getQuotaDisplayName(file: AuthFileItem): string {
-  if (!isDevinFile(file) && !isPluginQuotaFile(file)) return file.name;
-  const identity = file.email?.trim() || normalizeRecentRequestAuthIndex(file.authIndex);
-  return identity ? `${file.name} · ${identity}` : file.name;
+  const label = typeof file.label === 'string' ? file.label.trim() : '';
+  return (label && label !== file.name ? label : '') || file.email?.trim() || file.name;
 }
 
 /** Resolve a cache identity back to the physical filename used by file mutations. */

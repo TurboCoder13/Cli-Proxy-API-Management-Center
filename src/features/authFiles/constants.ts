@@ -110,6 +110,7 @@ export const clampCardPageSize = (value: number) =>
 export const normalizeProviderKey = normalizeOAuthProviderKey;
 
 export const supportsAuthFileManualRefresh = (provider: unknown): boolean =>
+  provider === 'gemini-usage-snapshot' ||
   AUTH_FILE_MANUAL_REFRESH_PROVIDERS.has(normalizeProviderKey(String(provider ?? '')));
 
 export const buildOAuthProviderOptions = (values: Iterable<unknown>): string[] => {

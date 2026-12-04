@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { formatInstantShort } from '@/utils/quota';
 import { useNow } from '@/hooks/useNow';
 import { PluginQuotaBody } from '../plugin/PluginQuotaBody';
 import type { QuotaBodyProps } from '../../types';
@@ -13,23 +14,30 @@ export function GeminiSnapshotQuotaBody({
   quota,
   classes,
 }: QuotaBodyProps<GeminiSnapshotQuotaState>) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   // Shared minute clock: the stale note appears once a reset passes, without a reload.
   const nowMs = useNow();
   const capturedAt =
     quota.capturedAtMs === null
       ? t('gemini_snapshot_quota.captured_unknown')
-      : new Date(quota.capturedAtMs).toLocaleString();
+      : formatInstantShort(quota.capturedAtMs, nowMs, i18n.resolvedLanguage);
   const passedResets = countResetsSinceSnapshot(quota, nowMs);
 
   return (
     <>
+      {!quota.identityVerified && (
+        <div role="status" className={classes.quotaMessage}>
+          {t('quota_management.identity_unverified')}
+        </div>
+      )}
       <div className={classes.codexPlan}>
         <span className={classes.codexPlanItem} data-quota-snapshot="">
           <span className={classes.codexPlanLabel}>
             {t('gemini_snapshot_quota.captured_label')}
           </span>
-          <span className={classes.codexPlanValue}>{capturedAt}</span>
+          <time className={classes.codexPlanValue} style={{ textTransform: 'none' }}>
+            {capturedAt}
+          </time>
         </span>
       </div>
       <div className={classes.quotaMessage}>

@@ -89,12 +89,12 @@
    warning-coloured when this is the row that recovers first). */
 .quotaResetRelative {
   color: var(--text-tertiary);
+}
 
-  &::before {
-    content: '·';
-    margin: 0 4px;
-    color: var(--text-quaternary);
-  }
+.quotaResetRelative + .quotaReset::before {
+  content: '·';
+  margin: 0 4px;
+  color: var(--text-quaternary);
 }
 
 .quotaResetRelativeSoon {
@@ -764,4 +764,48 @@
       content: none;
     }
   }
+}
+
+// Keep the quota name and percentage above the meter, planning information below it.
+.quotaRow:has(.quotaReset) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 12px;
+  row-gap: 6px;
+  .quotaRowHeader,
+  .quotaMeta {
+    display: contents;
+  }
+  .quotaModel,
+  .claudeExtraUsageTitle {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .quotaPercent {
+    grid-column: 2;
+    grid-row: 1;
+    text-align: right;
+  }
+  .quotaBar {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .quotaResetRelative {
+    grid-column: 1;
+    grid-row: 3;
+    font-size: 11px;
+    &::before {
+      content: none;
+    }
+  }
+  .quotaReset {
+    grid-column: 2;
+    grid-row: 3;
+    text-align: right;
+    font-size: 11px;
+  }
+}
+
+.quotaRow:has(.quotaReset) .quotaReset::before {
+  content: none;
 }

@@ -1662,7 +1662,23 @@
     "weekday_wed": "수",
     "weekday_thu": "목",
     "weekday_fri": "금",
-    "weekday_sat": "토"
+    "weekday_sat": "토",
+    "resets_relative": "{{relative}} 초기화",
+    "expires_relative": "{{relative}} 만료",
+    "details": "세부 정보",
+    "view_options": "보기 옵션",
+    "manual_resets": "수동 초기화",
+    "resets_remaining": "{{count}}회 남음",
+    "resets_usable": "지금 사용 가능 · {{count}}",
+    "resets_unusable": "지금 사용할 수 없음",
+    "not_reported": "정보 없음",
+    "unavailable": "사용 불가",
+    "identity_unverified": "확인되지 않은 계정",
+    "identity_verified": "확인된 계정",
+    "layout_list": "목록",
+    "layout_tiles": "타일",
+    "resets_paused": "제공업체에서 일시 중지함",
+    "resets_not_started": "아직 활성화되지 않음"
   },
   "routing": {
     "title": "라우팅",
@@ -2527,7 +2543,7 @@
     "load_failed": "저장된 사용량을 읽을 수 없습니다: {{message}}",
     "captured_label": "저장 시각",
     "captured_unknown": "알 수 없음",
-    "manual_note": "Google 공식 CLI에서 수동으로 저장했습니다. 최신 수치는 gemini-usage-refresh를 실행하세요.",
-    "stale_note": "저장 이후 한도가 초기화되었습니다. 최신 수치는 gemini-usage-refresh를 실행하세요."
+    "manual_note": "새로고침할 때만 수집합니다. 마지막으로 저장한 사용량입니다.",
+    "stale_note": "수집 이후 한도가 초기화되었습니다. 현재 사용량을 보려면 새로고침하세요."
   }
 }

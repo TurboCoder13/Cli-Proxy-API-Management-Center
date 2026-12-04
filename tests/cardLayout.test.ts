@@ -209,7 +209,7 @@ describe('plan chip marker (kept on Compact glance cards)', () => {
       renderToStaticMarkup(createElement(CodexQuotaBody, { quota, classes }))
     );
     expect(items.filter((item) => item.plan).map((item) => item.text)).toEqual(['Plan  Plus']);
-    expect(items.filter((item) => !item.plan).length).toBeGreaterThan(0);
+    expect(items.filter((item) => !item.plan)).toHaveLength(0);
   });
 
   test('Claude marks the plan but not host-added chips', () => {

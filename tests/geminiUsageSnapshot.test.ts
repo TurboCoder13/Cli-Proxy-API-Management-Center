@@ -209,7 +209,7 @@ describe('saved Gemini usage card', () => {
     );
     expect(html).toContain('data-quota-snapshot=""');
     expect(html).toContain('Saved');
-    expect(html).toContain('Saved by hand from Google&#x27;s own CLI');
+    expect(html).toContain('Captured only when you refresh');
     expect(html).not.toContain('has reset since this was saved');
     for (const label of ['Gemini Models', 'Weekly Limit Remaining', 'Five Hour Limit Remaining']) {
       expect(html).toContain(label);
@@ -243,7 +243,7 @@ describe('saved Gemini usage card', () => {
     const stale = renderToStaticMarkup(
       createElement(GeminiSnapshotQuotaBody, { quota: { ...data, status: 'success' }, classes })
     );
-    expect(stale).toContain('A limit has reset since this was saved');
+    expect(stale).toContain('A reset has passed since this capture');
     const unknown = renderToStaticMarkup(
       createElement(GeminiSnapshotQuotaBody, {
         quota: { groups: [], capturedAtMs: null, status: 'success' },

@@ -1,14 +1,11 @@
+import { useNow } from '@/hooks/useNow';
+import { buildResetDisplay } from '@/utils/quota';
+import { QuotaResetLabel } from '../../components/QuotaResetLabel';
 import { useTranslation } from 'react-i18next';
 import type { PluginQuotaMetric, PluginQuotaState } from '@/types';
 import { InfoTip } from '@/components/ui/Tooltip';
 import { QuotaMeter } from '../../components/QuotaMeter';
 import type { QuotaBodyProps } from '../../types';
-
-const formatReset = (value: string | undefined): string => {
-  if (!value) return '-';
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
-};
 
 const formatMetric = (metric: PluginQuotaMetric): string => {
   const value =
@@ -21,7 +18,8 @@ const formatMetric = (metric: PluginQuotaMetric): string => {
 };
 
 export function PluginQuotaBody({ quota, classes }: QuotaBodyProps<PluginQuotaState>) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const nowMs = useNow();
   const plan =
     quota.subscription?.tierName || quota.subscription?.plan || quota.subscription?.tierId;
 
@@ -56,6 +54,14 @@ export function PluginQuotaBody({ quota, classes }: QuotaBodyProps<PluginQuotaSt
             </div>
             {group.buckets.map((bucket, index) => {
               const percent = Math.round(Math.max(0, Math.min(1, bucket.remainingFraction)) * 100);
+              const resetMs =
+                bucket.resetAtMs ?? (bucket.resetTime ? Date.parse(bucket.resetTime) : NaN);
+              const reset = buildResetDisplay(
+                null,
+                Number.isFinite(resetMs) ? resetMs : null,
+                nowMs,
+                i18n.resolvedLanguage
+              );
               return (
                 <div key={bucket.id} className={classes.quotaRow}>
                   <div className={classes.quotaRowHeader}>
@@ -66,7 +72,7 @@ export function PluginQuotaBody({ quota, classes }: QuotaBodyProps<PluginQuotaSt
                       <span className={classes.quotaPercent}>
                         {t('plugin_quota.remaining_percent', { percent })}
                       </span>
-                      <span className={classes.quotaReset}>{formatReset(bucket.resetTime)}</span>
+                      {reset && <QuotaResetLabel display={reset} classes={classes} />}
                     </div>
                   </div>
                   <QuotaMeter percent={percent} classes={classes} index={index} />

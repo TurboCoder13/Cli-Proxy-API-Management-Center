@@ -1618,7 +1618,23 @@
     "search_placeholder": "Tìm theo tên file hoặc email",
     "search_empty_title": "Không có tài khoản phù hợp",
     "search_empty_desc": "Hãy thử tên file hoặc email khác, hoặc xóa tìm kiếm.",
-    "search_clear": "Xóa tìm kiếm"
+    "search_clear": "Xóa tìm kiếm",
+    "resets_relative": "Đặt lại {{relative}}",
+    "expires_relative": "Hết hạn {{relative}}",
+    "details": "Chi tiết",
+    "view_options": "Tùy chọn hiển thị",
+    "manual_resets": "Lượt đặt lại thủ công",
+    "resets_remaining": "Còn {{count}}",
+    "resets_usable": "Dùng ngay · {{count}}",
+    "resets_unusable": "Chưa dùng được",
+    "not_reported": "Không có thông tin",
+    "unavailable": "Không khả dụng",
+    "identity_unverified": "Tài khoản chưa xác minh",
+    "identity_verified": "Tài khoản đã xác minh",
+    "layout_list": "Danh sách",
+    "layout_tiles": "Ô",
+    "resets_paused": "Nhà cung cấp đã tạm dừng",
+    "resets_not_started": "Chưa có hiệu lực"
   },
   "routing": {
     "title": "Định tuyến",
@@ -2533,7 +2549,7 @@
     "load_failed": "Không đọc được mức dùng đã lưu: {{message}}",
     "captured_label": "Đã lưu",
     "captured_unknown": "Không rõ",
-    "manual_note": "Được lưu thủ công từ CLI chính thức của Google. Chạy gemini-usage-refresh để có số liệu mới.",
-    "stale_note": "Một hạn mức đã đặt lại kể từ khi lưu. Chạy gemini-usage-refresh để có số liệu mới."
+    "manual_note": "Chỉ cập nhật khi bạn làm mới. Đây là dữ liệu đã lưu gần nhất.",
+    "stale_note": "Một hạn mức đã đặt lại sau lần lưu. Làm mới để xem số liệu hiện tại."
   }
 }

@@ -1662,7 +1662,23 @@
     "weekday_wed": "Wed",
     "weekday_thu": "Thu",
     "weekday_fri": "Fri",
-    "weekday_sat": "Sat"
+    "weekday_sat": "Sat",
+    "resets_relative": "Resets {{relative}}",
+    "expires_relative": "Expires {{relative}}",
+    "details": "Details",
+    "view_options": "View options",
+    "manual_resets": "Manual resets",
+    "resets_remaining": "{{count}} remaining",
+    "resets_usable": "Usable now · {{count}}",
+    "resets_unusable": "Not usable now",
+    "not_reported": "Not reported",
+    "unavailable": "Unavailable",
+    "identity_unverified": "Account not verified",
+    "identity_verified": "Verified account",
+    "layout_list": "List",
+    "layout_tiles": "Tiles",
+    "resets_paused": "Paused by provider",
+    "resets_not_started": "Not yet active"
   },
   "routing": {
     "title": "Routing",
@@ -2527,7 +2543,7 @@
     "load_failed": "Saved usage could not be read: {{message}}",
     "captured_label": "Saved",
     "captured_unknown": "Unknown",
-    "manual_note": "Saved by hand from Google's own CLI. Run gemini-usage-refresh for current numbers.",
-    "stale_note": "A limit has reset since this was saved. Run gemini-usage-refresh for current numbers."
+    "manual_note": "Captured only when you refresh. Last saved usage is shown here.",
+    "stale_note": "A reset has passed since this capture. Refresh to see current usage."
   }
 }

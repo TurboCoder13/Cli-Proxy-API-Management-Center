@@ -12,16 +12,11 @@ import {
   PRO_LITE_CODEX_PLAN_TYPES,
   PRO_MAX_CODEX_PLAN_TYPES,
   buildResetDisplay,
-  formatInstantShort,
-  parseIsoToMs,
-  resolveResetMs,
 } from '@/utils/quota';
-import { resolveTimeZoneLabel } from '@/utils/time/timezone';
-import { formatDateTimeValue } from '@/utils/format';
 import { useNow } from '@/hooks/useNow';
 import { QuotaMeter } from '../../components/QuotaMeter';
 import { QuotaResetLabel } from '../../components/QuotaResetLabel';
-import { collectQuotaRowInstants, pickUrgentRowId, resetCreditRowId } from '../../resetSchedule';
+import { collectQuotaRowInstants, pickUrgentRowId } from '../../resetSchedule';
 import { planValueClassForTier, resolveCodexCardTier } from '../../cardTier';
 import type { QuotaBodyProps } from '../../types';
 
@@ -42,12 +37,6 @@ export function CodexQuotaBody({
   );
   const windows = quota.windows ?? [];
   const planType = quota.planType ?? null;
-  const subscriptionActiveUntil = quota.subscriptionActiveUntil ?? null;
-  const creditBalance = quota.creditBalance ?? null;
-  const creditsUnlimited = quota.creditsUnlimited === true;
-  const rateLimitResetCreditsAvailableCount = quota.rateLimitResetCreditsAvailableCount ?? null;
-  const rateLimitResetCredits = quota.rateLimitResetCredits ?? [];
-  const rateLimitResetCreditsError = quota.rateLimitResetCreditsError ?? '';
 
   const getPlanLabel = (pt?: string | null): string | null => {
     const normalized = normalizePlanType(pt);
@@ -67,27 +56,9 @@ export function CodexQuotaBody({
   const planLabel = getPlanLabel(planType);
   const planValueClass = planValueClassForTier(resolveCodexCardTier(planType), classes);
 
-  // Renewal was the one date on this card in a different shape (a full
-  // toLocaleString). Reformatted from the instant so it reads like the rest,
-  // falling back to the old rendering when the payload isn't parseable.
-  const subscriptionMs = resolveResetMs([subscriptionActiveUntil]);
-  const expiryDisplay = subscriptionActiveUntil
-    ? buildResetDisplay(
-        subscriptionMs === null ? formatDateTimeValue(subscriptionActiveUntil) : null,
-        subscriptionMs,
-        now,
-        locale
-      )
-    : null;
-
   return (
     <>
-      {(planLabel ||
-        expiryDisplay ||
-        creditsUnlimited ||
-        creditBalance !== null ||
-        rateLimitResetCreditsAvailableCount !== null ||
-        planItems) && (
+      {(planLabel || planItems) && (
         <div className={classes.codexPlan}>
           {planLabel && (
             <span className={classes.codexPlanItem} data-quota-plan="">
@@ -95,83 +66,10 @@ export function CodexQuotaBody({
               <span className={planValueClass}>{planLabel}</span>
             </span>
           )}
-          {expiryDisplay && (
-            <span className={classes.codexPlanItem}>
-              <span className={classes.codexPlanLabel}>{t('codex_quota.expires_label')}</span>
-              <span className={classes.codexPlanValue}>{expiryDisplay.absolute}</span>
-              {expiryDisplay.relative && (
-                <span className={classes.quotaResetRelative}>{expiryDisplay.relative}</span>
-              )}
-            </span>
-          )}
-          {(creditsUnlimited || creditBalance !== null) && (
-            <span className={classes.codexPlanItem}>
-              <span className={classes.codexPlanLabel}>
-                {t('codex_quota.credit_balance_label')}
-              </span>
-              <span className={classes.codexPlanValue}>
-                {creditsUnlimited ? t('codex_quota.credit_unlimited') : creditBalance}
-              </span>
-            </span>
-          )}
-          {rateLimitResetCreditsAvailableCount !== null && (
-            <span className={classes.codexPlanItem}>
-              <span className={classes.codexPlanLabel}>{t('codex_quota.reset_credits_label')}</span>
-              <span className={classes.codexPlanValue}>
-                {rateLimitResetCreditsAvailableCount.toString()}
-              </span>
-            </span>
-          )}
           {planItems}
         </div>
       )}
       {afterPlan}
-      {rateLimitResetCredits.length > 0 ? (
-        <div className={classes.codexResetCredits}>
-          <div className={classes.codexResetCreditsTitle}>
-            {t('codex_quota.reset_credits_expiry_label', { timezone: resolveTimeZoneLabel() })}
-          </div>
-          {rateLimitResetCredits.map((credit, index) => {
-            const expiresAtMs = parseIsoToMs(credit.expiresAt);
-            const expiresDisplay = buildResetDisplay(
-              expiresAtMs === null ? credit.expiresAt : formatInstantShort(expiresAtMs),
-              expiresAtMs,
-              now,
-              locale
-            );
-            // One expression for both the key and the highlight — two copies
-            // that drift would emphasize the wrong row.
-            const rowId = resetCreditRowId(credit, index);
-            const soon = rowId === soonestRowId;
-            return (
-              <div
-                key={rowId}
-                className={
-                  soon
-                    ? `${classes.codexResetCreditRow} ${classes.codexResetCreditRowSoon}`
-                    : classes.codexResetCreditRow
-                }
-                title={soon ? t('quota_management.soonest_row_hint') : undefined}
-              >
-                <span className={classes.codexResetCreditLabel}>
-                  {t('codex_quota.reset_credit_number', { index: index + 1 })}
-                </span>
-                <span className={classes.codexResetCreditTime}>
-                  {expiresDisplay && (
-                    <QuotaResetLabel display={expiresDisplay} classes={classes} soon={soon} />
-                  )}
-                </span>
-              </div>
-            );
-          })}
-        </div>
-      ) : rateLimitResetCreditsError ? (
-        <div className={classes.codexResetCreditsError}>
-          {t('codex_quota.reset_credits_expiry_failed', {
-            message: rateLimitResetCreditsError,
-          })}
-        </div>
-      ) : null}
       {windows.length === 0 ? (
         <div className={classes.quotaMessage}>{t('codex_quota.empty_windows')}</div>
       ) : (

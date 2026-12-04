@@ -1,3 +1,4 @@
+import { configuredSnapshotCaptures } from './snapshotCaptures';
 /**
  * 额度查询页：提供商 tabs + 统一卡网格。
  *
@@ -10,9 +11,9 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { captureGeminiSnapshot } from '@/services/api/antigravityUsage';
 import { authFilesApi } from '@/services/api';
 import { Button } from '@/components/ui/Button';
-import { CardLayoutSwitch } from '@/components/ui/CardLayoutSwitch';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { IconSearch, IconX } from '@/components/ui/icons';
 import { Select } from '@/components/ui/Select';
@@ -22,7 +23,7 @@ import { readCardLayout, writeCardLayout, type CardLayout } from '@/components/u
 import { useHeaderRefresh } from '@/hooks/useHeaderRefresh';
 import { useNow } from '@/hooks/useNow';
 import { useRevealGroup } from '@/hooks/motion';
-import { useAuthStore, useQuotaStore, useThemeStore } from '@/stores';
+import { useAuthStore, useQuotaStore, useThemeStore, useNotificationStore } from '@/stores';
 import type { AuthFileItem, ResolvedTheme } from '@/types';
 import { getQuotaCacheKey } from '@/utils/quota/identity';
 import { ProviderTabs } from '@/features/authFiles/components/ProviderTabs';
@@ -86,13 +87,16 @@ export function QuotaPage() {
   );
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
-  const [layout, setLayout] = useState<CardLayout>(() => readCardLayout(QUOTA_CARD_LAYOUT_KEY));
-  // Compact cards the user opened to full size; not persisted.
-  const [expandedCards, setExpandedCards] = useState<ReadonlySet<string>>(() => new Set());
+  const [layout, setLayout] = useState<CardLayout>(() =>
+    readCardLayout(QUOTA_CARD_LAYOUT_KEY, 'stacked')
+  );
   const searchInputRef = useRef<HTMLInputElement>(null);
   // 页头 + tabs 的入场级联（标题 → meta → 动作 → tabs，级差 70ms）
   const revealRef = useRevealGroup<HTMLDivElement>();
 
+  const showNotification = useNotificationStore((state) => state.showNotification);
+  const [capturingAll, setCapturingAll] = useState(false);
+  const captureAllLock = useRef(false);
   const disableControls = connectionStatus !== 'connected';
 
   /* ---------- 文件列表 ---------- */
@@ -202,8 +206,8 @@ export function QuotaPage() {
     [entries]
   );
   const filteredEntries = useMemo(
-    () => filterEntriesBySearch(filterEntriesByTab(entries, tab), search),
-    [entries, tab, search]
+    () => filterEntriesBySearch(filterEntriesByTab(entries, tab), search, getQuota),
+    [entries, tab, search, getQuota]
   );
   const handleSearchChange = useCallback((value: string) => {
     setSearch(value);
@@ -240,14 +244,6 @@ export function QuotaPage() {
   const handleLayoutChange = useCallback((next: CardLayout) => {
     setLayout(next);
     writeCardLayout(QUOTA_CARD_LAYOUT_KEY, next);
-  }, []);
-
-  const toggleExpandedCard = useCallback((key: string) => {
-    setExpandedCards((previous) => {
-      const next = new Set(previous);
-      if (!next.delete(key)) next.add(key);
-      return next;
-    });
   }, []);
 
   const sortOptions = useMemo(
@@ -297,11 +293,40 @@ export function QuotaPage() {
   const prevLoadingRef = useRef(loading);
 
   // 刷新全部：先重取文件列表，待其落定（loading 下降沿）再批量拉当前页额度
-  const handleRefreshAll = useCallback(() => {
-    if (disableControls) return;
-    pendingRefreshRef.current = sessionGeneration;
-    void loadFiles();
-  }, [disableControls, loadFiles, sessionGeneration]);
+  const handleRefreshAll = useCallback(async () => {
+    if (disableControls || captureAllLock.current) return;
+    captureAllLock.current = true;
+    setCapturingAll(true);
+    const generation = sessionGeneration;
+    try {
+      const snapshots = await configuredSnapshotCaptures({
+        entries: pageItems,
+        supportsPlugin: useAuthStore.getState().supportsPlugin,
+        isCurrent: () => generation === useQuotaStore.getState().cacheGeneration,
+      });
+      if (generation !== useQuotaStore.getState().cacheGeneration) return;
+      const results = await Promise.allSettled(
+        snapshots.map((entry) => captureGeminiSnapshot(entry.file.name))
+      );
+      if (generation !== useQuotaStore.getState().cacheGeneration) return;
+      results.forEach((result, index) => {
+        if (result.status === 'rejected')
+          showNotification(
+            t('auth_files.quota_refresh_failed', {
+              name: snapshots[index].file.email || snapshots[index].file.name,
+              message:
+                result.reason instanceof Error ? result.reason.message : t('common.unknown_error'),
+            }),
+            'error'
+          );
+      });
+      pendingRefreshRef.current = generation;
+      await loadFiles();
+    } finally {
+      captureAllLock.current = false;
+      setCapturingAll(false);
+    }
+  }, [disableControls, loadFiles, pageItems, sessionGeneration, showNotification, t]);
 
   useEffect(() => {
     const wasLoading = prevLoadingRef.current;
@@ -339,6 +364,35 @@ export function QuotaPage() {
     loadQuota
   );
 
+  // Saved snapshot reads are safe on load; this effect never invokes capture.
+  useEffect(() => {
+    if (
+      disableControls ||
+      loading ||
+      batchLoading ||
+      capturingAll ||
+      error ||
+      filesGeneration !== sessionGeneration
+    )
+      return;
+    const unread = entries
+      .filter((entry) => entry.type === 'gemini-usage-snapshot' && !getQuota(entry))
+      .slice(0, QUOTA_PAGE_SIZE);
+    if (unread.length) void loadQuota(unread);
+  }, [
+    disableControls,
+    loading,
+    batchLoading,
+    capturingAll,
+    error,
+    filesGeneration,
+    sessionGeneration,
+    pageItems,
+    entries,
+    getQuota,
+    loadQuota,
+  ]);
+
   const canUseActions = !disableControls && !loading && filesGeneration === sessionGeneration;
 
   /* ---------- 首屏卡片一次性级联入场 ----------
@@ -370,7 +424,7 @@ export function QuotaPage() {
         entry={entry}
         quota={getQuota(entry)}
         resolvedTheme={resolvedTheme}
-        canRefresh={canUseActions && !entry.file.disabled}
+        canRefresh={canUseActions && !capturingAll && !entry.file.disabled}
         resetting={resettingQuotaName === getQuotaCacheKey(entry.file)}
         entranceDelayMs={cardEntranceDelay(index)}
         creditOverageSharedCount={
@@ -378,9 +432,7 @@ export function QuotaPage() {
             ? codexCreditOverageCounts.get(codexCreditOverageKey(entry.file) ?? '')
             : undefined
         }
-        glance={layout === 'compact' ? !expandedCards.has(key) : undefined}
-        onToggleGlance={() => toggleExpandedCard(key)}
-        onRefresh={() => void refreshQuota(entry.file, QUOTA_ADAPTERS[entry.type])}
+        onRefresh={() => void refreshQuota(entry.file, QUOTA_ADAPTERS[entry.type], true)}
         onReset={() => resetQuota(entry.file, QUOTA_ADAPTERS[entry.type])}
       />
     );
@@ -394,7 +446,7 @@ export function QuotaPage() {
         totalCount={entries.length}
         loadedCount={loadedCount}
         attentionCount={attentionCount}
-        refreshing={loading || batchLoading}
+        refreshing={loading || batchLoading || capturingAll}
         disableControls={disableControls}
         onRefreshAll={handleRefreshAll}
       />
@@ -438,18 +490,34 @@ export function QuotaPage() {
               </button>
             )}
           </div>
-          <div className={styles.viewControls}>
-            <div className={styles.sort}>
-              <Select
-                value={sortMode}
-                options={sortOptions}
-                onChange={handleSortModeChange}
-                ariaLabel={t('quota_management.sort_label')}
-                size="sm"
-              />
+          <details className={styles.viewOptions}>
+            <summary>{t('quota_management.view_options')}</summary>
+            <div className={styles.viewControls}>
+              <div className={styles.sort}>
+                <Select
+                  value={sortMode}
+                  options={sortOptions}
+                  onChange={handleSortModeChange}
+                  ariaLabel={t('quota_management.sort_label')}
+                  size="sm"
+                />
+              </div>
+              <button
+                type="button"
+                aria-pressed={layout === 'compact'}
+                onClick={() => handleLayoutChange('compact')}
+              >
+                {t('quota_management.layout_list')}
+              </button>
+              <button
+                type="button"
+                aria-pressed={layout !== 'compact'}
+                onClick={() => handleLayoutChange('stacked')}
+              >
+                {t('quota_management.layout_tiles')}
+              </button>
             </div>
-            <CardLayoutSwitch value={layout} onChange={handleLayoutChange} />
-          </div>
+          </details>
         </div>
 
         {error && (
@@ -496,7 +564,9 @@ export function QuotaPage() {
           // One container for every layout, so switching layouts never remounts the cards.
           <StackedColumns
             stacked={layout !== 'even'}
-            className={layout === 'even' ? styles.grid : undefined}
+            className={
+              layout === 'compact' ? styles.list : layout === 'even' ? styles.grid : undefined
+            }
             {...(layout === 'compact' ? QUOTA_COMPACT_COLUMNS : QUOTA_STACKED_COLUMNS)}
             items={pageItems.map((entry, index) => ({
               key: cardKey(entry),

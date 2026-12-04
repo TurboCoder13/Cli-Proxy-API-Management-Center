@@ -1,3 +1,4 @@
+import { captureGeminiSnapshot, listCaptureAccounts } from '@/services/api/antigravityUsage';
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import { apiClient, authFilesApi } from '@/services/api';
@@ -536,10 +537,14 @@ export function useAuthFilesData(options?: UseAuthFilesDataOptions): UseAuthFile
       setManualRefreshing((prev) => ({ ...prev, [key]: true }));
 
       try {
-        await authFilesApi.requestManualRefresh(
-          name,
-          String(item.authIndex ?? '').trim() || undefined
-        );
+        if (provider === 'gemini-usage-snapshot') {
+          await captureGeminiSnapshot(name);
+        } else {
+          await authFilesApi.requestManualRefresh(
+            name,
+            String(item.authIndex ?? '').trim() || undefined
+          );
+        }
         if (connectionRevision !== apiClient.getConnectionRevision()) return;
         invalidateInFlightLoads();
         showNotification(t('auth_files.manual_refresh_requested', { name }), 'info');
@@ -581,7 +586,43 @@ export function useAuthFilesData(options?: UseAuthFilesDataOptions): UseAuthFile
         setRefreshingAllCredentials(true);
         setRefreshResults(null);
         try {
-          const results = await authFilesApi.requestAllManualRefresh();
+          // Both operations are explicit; credential renewal does not capture usage by itself.
+          const captureWork = (async () => {
+            const filenames = await listCaptureAccounts();
+            if (connectionRevision !== apiClient.getConnectionRevision()) return;
+            const captured = await Promise.allSettled(filenames.map(captureGeminiSnapshot));
+            if (connectionRevision !== apiClient.getConnectionRevision()) return;
+            captured.forEach((result, index) => {
+              if (result.status === 'rejected')
+                showNotification(
+                  t('auth_files.quota_refresh_failed', {
+                    name: filenames[index],
+                    message:
+                      result.reason instanceof Error
+                        ? result.reason.message
+                        : t('common.unknown_error'),
+                  }),
+                  'error'
+                );
+            });
+          })();
+          const [renewal, captures] = await Promise.allSettled([
+            authFilesApi.requestAllManualRefresh(),
+            captureWork,
+          ]);
+          if (connectionRevision !== apiClient.getConnectionRevision()) return;
+          if (captures.status === 'rejected')
+            showNotification(
+              t('auth_files.refresh_all_failed', {
+                message:
+                  captures.reason instanceof Error
+                    ? captures.reason.message
+                    : t('common.unknown_error'),
+              }),
+              'error'
+            );
+          if (renewal.status === 'rejected') throw renewal.reason;
+          const results = renewal.value;
           if (connectionRevision !== apiClient.getConnectionRevision()) return;
           setRefreshResults(results);
         } catch (err: unknown) {

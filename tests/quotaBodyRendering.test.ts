@@ -11,6 +11,7 @@ import { beforeAll, describe, expect, test } from 'bun:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import i18n from '@/i18n';
+import { CodexQuotaDetails } from '@/features/quota/providers/codex/CodexQuotaDetails';
 import { CodexQuotaBody } from '@/features/quota/providers/codex/CodexQuotaBody';
 import { ClaudeQuotaBody } from '@/features/quota/providers/claude/ClaudeQuotaBody';
 import { KimiQuotaBody } from '@/features/quota/providers/kimi/KimiQuotaBody';
@@ -110,19 +111,19 @@ describe('CodexQuotaBody', () => {
       await i18n.changeLanguage(language);
       try {
         const balance = renderToStaticMarkup(
-          createElement(CodexQuotaBody, { quota: { ...quota, creditBalance: '0' }, classes })
+          createElement(CodexQuotaDetails, { quota: { ...quota, creditBalance: '0' }, classes })
         );
         expect(balance).toContain(label);
         expect(balance).toContain('<span class="codexPlanValue">0</span>');
         const infinite = renderToStaticMarkup(
-          createElement(CodexQuotaBody, {
+          createElement(CodexQuotaDetails, {
             quota: { ...quota, creditBalance: null, creditsUnlimited: true },
             classes,
           })
         );
         expect(infinite).toContain(label);
         expect(infinite).toContain(unlimited);
-        const absent = renderToStaticMarkup(createElement(CodexQuotaBody, { quota, classes }));
+        const absent = renderToStaticMarkup(createElement(CodexQuotaDetails, { quota, classes }));
         expect(absent).not.toContain(label);
       } finally {
         await i18n.changeLanguage('en');
@@ -133,13 +134,13 @@ describe('CodexQuotaBody', () => {
   test('renders a window reset as absolute plus countdown', () => {
     const markup = renderToStaticMarkup(createElement(CodexQuotaBody, { quota, classes }));
 
-    expect(markup).toContain('08-02 18:00');
+    expect(markup).toContain(formatInstantShort(now + 3 * HOUR_MS));
     expect(markup).toContain('quotaResetRelative');
     expect(markup).toMatch(/3 hours/);
   });
 
   test('renders reset-credit expiry in local time with a countdown', () => {
-    const markup = renderToStaticMarkup(createElement(CodexQuotaBody, { quota, classes }));
+    const markup = renderToStaticMarkup(createElement(CodexQuotaDetails, { quota, classes }));
 
     expect(markup).toContain(formatInstantShort(now + 11 * DAY_MS));
     expect(markup).toMatch(/11 days/);
@@ -159,7 +160,7 @@ describe('CodexQuotaBody', () => {
       ],
     };
     const markup = renderToStaticMarkup(
-      createElement(CodexQuotaBody, { quota: creditFirst, classes })
+      createElement(CodexQuotaDetails, { quota: creditFirst, classes })
     );
 
     expect(markup).toContain('codexResetCreditRowSoon');
@@ -261,8 +262,8 @@ describe('ClaudeQuotaBody', () => {
     };
     const markup = renderToStaticMarkup(createElement(ClaudeQuotaBody, { quota, classes }));
 
-    expect(markup).toContain('08-02 17:00');
-    expect(markup).toContain('08-06 04:00');
+    expect(markup).toContain(formatInstantShort(now + 2 * HOUR_MS));
+    expect(markup).toContain(formatInstantShort(now + 4 * DAY_MS));
     expect(markup).toMatch(/2 hours/);
     expect(markup).toMatch(/4 days/);
   });

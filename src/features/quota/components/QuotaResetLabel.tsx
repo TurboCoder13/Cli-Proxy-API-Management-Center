@@ -1,25 +1,24 @@
-/**
- * `08-13 14:30 · in 11 days` — the absolute instant plus its countdown.
- *
- * Shared by every provider body so the two halves can never drift apart in
- * markup or spacing. The separator lives in CSS (`.quotaResetRelative::before`)
- * rather than here, so the relative half stays independently styleable.
- */
-
+import { useTranslation } from 'react-i18next';
 import type { ResetDisplay } from '@/utils/quota';
 import type { QuotaClassMap } from '../types';
 
 export interface QuotaResetLabelProps {
   display: ResetDisplay;
   classes: QuotaClassMap;
-  /** True on the row that recovers first for this credential. */
   soon?: boolean;
+  context?: 'resets' | 'expires';
 }
 
-export function QuotaResetLabel({ display, classes, soon = false }: QuotaResetLabelProps) {
+/** A countdown on the left and its local calendar instant on the right. */
+export function QuotaResetLabel({
+  display,
+  classes,
+  soon = false,
+  context = 'resets',
+}: QuotaResetLabelProps) {
+  const { t } = useTranslation();
   return (
     <>
-      <span className={classes.quotaReset}>{display.absolute}</span>
       {display.relative && (
         <span
           className={
@@ -28,9 +27,10 @@ export function QuotaResetLabel({ display, classes, soon = false }: QuotaResetLa
               : classes.quotaResetRelative
           }
         >
-          {display.relative}
+          {t(`quota_management.${context}_relative`, { relative: display.relative })}
         </span>
       )}
+      <span className={classes.quotaReset}>{display.absolute}</span>
     </>
   );
 }

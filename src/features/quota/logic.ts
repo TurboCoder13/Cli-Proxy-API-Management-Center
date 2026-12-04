@@ -1,3 +1,5 @@
+import { getQuotaAccountIdentity } from './accountIdentity';
+import type { QuotaCardState } from './providers';
 import { CURSOR_CONFIG } from './providers/cursor/data';
 import { GEMINI_SNAPSHOT_CONFIG } from './providers/geminiSnapshot/data';
 /**
@@ -75,11 +77,15 @@ export function filterEntriesByTab(entries: QuotaFileEntry[], tab: QuotaTabId): 
 }
 
 /** Search public account identifiers only; account may contain an API key. */
-export function filterEntriesBySearch(entries: QuotaFileEntry[], search: string): QuotaFileEntry[] {
+export function filterEntriesBySearch(
+  entries: QuotaFileEntry[],
+  search: string,
+  quotaFor?: (entry: QuotaFileEntry) => QuotaCardState | undefined
+): QuotaFileEntry[] {
   const query = search.trim().toLowerCase();
   if (!query) return entries;
-  return entries.filter(({ file }) =>
-    [file.name, file.email].some(
+  return entries.filter((entry) =>
+    getQuotaAccountIdentity(entry, quotaFor?.(entry)).searchTerms.some(
       (value) => typeof value === 'string' && value.toLowerCase().includes(query)
     )
   );

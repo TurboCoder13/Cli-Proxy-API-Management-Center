@@ -1683,7 +1683,23 @@
     "weekday_wed": "三",
     "weekday_thu": "四",
     "weekday_fri": "五",
-    "weekday_sat": "六"
+    "weekday_sat": "六",
+    "resets_relative": "{{relative}}重置",
+    "expires_relative": "{{relative}}到期",
+    "details": "詳情",
+    "view_options": "檢視選項",
+    "manual_resets": "手動重置",
+    "resets_remaining": "剩餘 {{count}} 次",
+    "resets_usable": "現在可用 · {{count}}",
+    "resets_unusable": "目前不可用",
+    "not_reported": "未回報",
+    "unavailable": "無法取得",
+    "identity_unverified": "帳戶未經驗證",
+    "identity_verified": "已驗證帳戶",
+    "layout_list": "清單",
+    "layout_tiles": "卡片",
+    "resets_paused": "供應商已暫停",
+    "resets_not_started": "尚未生效"
   },
   "routing": {
     "title": "路由編排",
@@ -2548,7 +2564,7 @@
     "load_failed": "無法讀取已儲存的用量：{{message}}",
     "captured_label": "儲存時間",
     "captured_unknown": "未知",
-    "manual_note": "由 Google 官方 CLI 手動儲存。執行 gemini-usage-refresh 取得最新資料。",
-    "stale_note": "儲存後已有額度重置。執行 gemini-usage-refresh 取得最新資料。"
+    "manual_note": "僅在手動重新整理時擷取。此處顯示上次儲存的用量。",
+    "stale_note": "擷取後已有額度重置。請重新整理以查看目前用量。"
   }
 }
